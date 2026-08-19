@@ -1,0 +1,36 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "covid-project-adf-007"
+		},
+		"ls_ablob_covidreportingsa_connectionString": {
+			"value": ""
+		},
+		"ls_adls_covidreportingdl_accountKey": {
+			"value": ""
+		},
+		"ls_sql_CovidDB_password": {
+			"value": ""
+		},
+		"ls_adls_covidreportingdl_properties_typeProperties_url": {
+			"value": "https://gen2adlsco.dfs.core.windows.net/"
+		},
+		"ls_http_opendata_ecdc_europa_eu_properties_typeProperties_url": {
+			"value": "https://raw.githubusercontent.com"
+		},
+		"ls_sql_CovidDB_properties_typeProperties_server": {
+			"value": "covid-svr19.database.windows.net"
+		},
+		"ls_sql_CovidDB_properties_typeProperties_database": {
+			"value": "covidDB"
+		},
+		"ls_sql_CovidDB_properties_typeProperties_userName": {
+			"value": "adm"
+		},
+		"tr_population_data_eventbase_properties_typeProperties_scope": {
+			"value": "/subscriptions/831d07cd-c757-4415-969c-5f3504d637d1/resourceGroups/azure-data-factory-rg/providers/Microsoft.Storage/storageAccounts/rawcovid"
+		}
+	}
+}
