@@ -1,0 +1,56 @@
+{
+	"name": "ds_sqlize_Hospital_admission_daily",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sql_CovidDB",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "Sqlize"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "country",
+				"type": "varchar"
+			},
+			{
+				"name": "country_code_2_digit",
+				"type": "varchar"
+			},
+			{
+				"name": "country_code_3_digit",
+				"type": "varchar"
+			},
+			{
+				"name": "population",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "reported_date",
+				"type": "date"
+			},
+			{
+				"name": "count_Daily_ICU_occupancy",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "count_Daily_hospital_occupancy",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "source",
+				"type": "varchar"
+			}
+		],
+		"typeProperties": {
+			"schema": "covid_reporting",
+			"table": "hospital_admissions_daily"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

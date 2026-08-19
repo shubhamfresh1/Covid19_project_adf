@@ -1,0 +1,15 @@
+{
+	"name": "covid-project-adf-007",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "0f65e3e0-cfc1-464f-a4ef-48e1b9169ed1",
+		"tenantId": "b6fb10ed-6db9-48fc-a5c0-44c0a14b7bf9"
+	}
+}

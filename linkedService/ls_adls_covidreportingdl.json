@@ -1,0 +1,12 @@
+{
+	"name": "ls_adls_covidreportingdl",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://gen2adlsco.dfs.core.windows.net/",
+			"encryptedCredential": "ew0KICAiVmVyc2lvbiI6ICIyMDE3LTExLTMwIiwNCiAgIlByb3RlY3Rpb25Nb2RlIjogIktleSIsDQogICJTZWNyZXRDb250ZW50VHlwZSI6ICJQbGFpbnRleHQiLA0KICAiQ3JlZGVudGlhbElkIjogIkRBVEFGQUNUT1JZQDJDNzdEREJGLTA0Q0QtNDJDQi1BOTUwLTRGNUIxQjcyNDU2NF8yMTk0ZWU1NS1kZjQ2LTQxOWEtODk3Ny0wN2M2NTI0Y2U2MTAiDQp9"
+		}
+	}
+}

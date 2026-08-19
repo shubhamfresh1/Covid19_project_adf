@@ -1,0 +1,20 @@
+{
+	"name": "ds_sqlize_cases_and_deaths",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_sql_CovidDB",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "Sqlize"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "covid_reporting",
+			"table": "cases_and_deaths"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

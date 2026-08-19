@@ -1,0 +1,237 @@
+{
+	"name": "df_Hospital_admission",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_raw_hospital_admission",
+						"type": "DatasetReference"
+					},
+					"name": "SourceHospitalAdmission"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_country_lookup",
+						"type": "DatasetReference"
+					},
+					"name": "CountrySource"
+				},
+				{
+					"dataset": {
+						"referenceName": "Ds_dimdate",
+						"type": "DatasetReference"
+					},
+					"name": "DimDateSource"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_processed_hospital_admission_daily",
+						"type": "DatasetReference"
+					},
+					"name": "sinkforDaily",
+					"rejectedDataLinkedService": {
+						"referenceName": "ls_adls_covidreportingdl",
+						"type": "LinkedServiceReference"
+					}
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_processed_hospital_admision_weekly",
+						"type": "DatasetReference"
+					},
+					"name": "SinkForWeekly",
+					"rejectedDataLinkedService": {
+						"referenceName": "ls_adls_covidreportingdl",
+						"type": "LinkedServiceReference"
+					}
+				}
+			],
+			"transformations": [
+				{
+					"name": "lookupForCountryCode"
+				},
+				{
+					"name": "SelectForHospitalAdm"
+				},
+				{
+					"name": "SplitForDailyOrWeekly"
+				},
+				{
+					"name": "pivotForCount"
+				},
+				{
+					"name": "selectForSinkDaily"
+				},
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "AggForStartAndDate"
+				},
+				{
+					"name": "joinForStartAndEndDate"
+				},
+				{
+					"name": "pivotForWeeklyCount"
+				},
+				{
+					"name": "selectForSinkWeekly"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          country as string,",
+				"          indicator as string,",
+				"          date as date,",
+				"          year_week as string,",
+				"          value as double,",
+				"          source as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> SourceHospitalAdmission",
+				"source(output(",
+				"          country as string,",
+				"          country_code_2_digit as string,",
+				"          country_code_3_digit as string,",
+				"          continent as string,",
+				"          population as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> CountrySource",
+				"source(output(",
+				"          date_key as date,",
+				"          date as date,",
+				"          year as short,",
+				"          month as short,",
+				"          day as short,",
+				"          day_name as string,",
+				"          day_of_year as short,",
+				"          week_of_month as short,",
+				"          week_of_year as short,",
+				"          month_name as string,",
+				"          year_month as integer,",
+				"          year_week as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> DimDateSource",
+				"SourceHospitalAdmission, CountrySource lookup(SourceHospitalAdmission@country == CountrySource@country,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupForCountryCode",
+				"lookupForCountryCode select(mapColumn(",
+				"          country = SourceHospitalAdmission@country,",
+				"          country_code_2_digit,",
+				"          country_code_3_digit,",
+				"          population,",
+				"          indicator,",
+				"          year_week,",
+				"          value,",
+				"          source,",
+				"          each(match(name==\"date\"),",
+				"               \"reported_\"+\"date\" = $$)",
+				"     ),",
+				"     skipDuplicateMapInputs: false,",
+				"     skipDuplicateMapOutputs: false) ~> SelectForHospitalAdm",
+				"SelectForHospitalAdm split(indicator == \"Daily hospital occupancy\" || indicator == \"Daily ICU occupancy\",",
+				"     disjoint: true) ~> SplitForDailyOrWeekly@(Daily, Weekly)",
+				"SplitForDailyOrWeekly@Daily pivot(groupBy(country,",
+				"          country_code_2_digit,",
+				"          country_code_3_digit,",
+				"          population,",
+				"          reported_date,",
+				"          source),",
+				"     pivotBy(indicator, ['Daily ICU occupancy', 'Daily hospital occupancy']),",
+				"     count = sum(value),",
+				"     columnNaming: '$N_$V',",
+				"     lateral: true) ~> pivotForCount",
+				"pivotForCount select(mapColumn(",
+				"          country,",
+				"          country_code_2_digit,",
+				"          country_code_3_digit,",
+				"          population,",
+				"          reported_date,",
+				"          count_Daily_ICU_occupancy = {count_Daily ICU occupancy},",
+				"          count_Daily_hospital_occupancy = {count_Daily hospital occupancy},",
+				"          source",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectForSinkDaily",
+				"DimDateSource derive(ecdc_year_week = toString(year) + \"-W\" + lpad(toString(week_of_year), 2, \"0\")) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(ecdc_year_week),",
+				"     start_of_week = min(date),",
+				"          end_of_week = max(date)) ~> AggForStartAndDate",
+				"SplitForDailyOrWeekly@Weekly, AggForStartAndDate join(year_week == ecdc_year_week,",
+				"     joinType:'inner',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'off')~> joinForStartAndEndDate",
+				"joinForStartAndEndDate pivot(groupBy(country,",
+				"          country_code_2_digit,",
+				"          country_code_3_digit,",
+				"          population,",
+				"          reported_date,",
+				"          year_week,",
+				"          source,",
+				"          start_of_week,",
+				"          end_of_week,",
+				"          ecdc_year_week),",
+				"     pivotBy(indicator, ['Weekly new hospital admissions per 100k', 'Weekly new ICU admissions per 100k']),",
+				"     {_Count} = sum(value),",
+				"     columnNaming: '$V$N',",
+				"     lateral: true) ~> pivotForWeeklyCount",
+				"pivotForWeeklyCount select(mapColumn(",
+				"          country,",
+				"          country_code_2_digit,",
+				"          country_code_3_digit,",
+				"          population,",
+				"          reported_year_week = year_week,",
+				"          reported_date,",
+				"          start_of_week,",
+				"          end_of_week,",
+				"          {Weekly_new_hospital_admissions per 100k_Count} = {Weekly new hospital admissions per 100k_Count},",
+				"          {Weekly_new_ICU_admissions_per 100k_Count} = {Weekly new ICU admissions per 100k_Count},",
+				"          source",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectForSinkWeekly",
+				"selectForSinkDaily sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     partitionFileNames:['hospital_admission_daily.csv'],",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     partitionBy('hash', 1)) ~> sinkforDaily",
+				"selectForSinkWeekly sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          country as string,",
+				"          country_code as string,",
+				"          country_code_2_digit as string,",
+				"          country_code_3_digit as string,",
+				"          population as string,",
+				"          {count_confirmed cases} as string,",
+				"          count_deaths as string,",
+				"          reported_date as string,",
+				"          source as string",
+				"     ),",
+				"     partitionFileNames:['hospital_admission_weekly.csv'],",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     partitionBy('hash', 1)) ~> SinkForWeekly"
+			]
+		}
+	}
+}
